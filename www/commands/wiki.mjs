@@ -27,7 +27,7 @@ export class OpenWikiPage extends Command{
 
 export class SearchWiki extends Command{
   static keywords = [
-    {word: "wiki", mandatory: true},
+    {words: ["wiki", "ws"], mandatory: true},
     {words: ["s", "search", "find"], mandatory: false}
   ]
 
