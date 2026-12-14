@@ -1,0 +1,196 @@
+paths:
+  /wiki:
+    get:
+      tags: [Wiki]
+      description: Requires wiki.read permission; results are filtered by page read access.
+      responses:
+        '200': {description: Accessible page summaries, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/WikiPageSummary'}}}}}
+  /wiki/generate-id:
+    post:
+      tags: [Wiki]
+      description: Normalizes a proposed page ID; ensureNew appends a numeric suffix if needed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: {type: string}
+                ensureNew: {type: boolean}
+      responses:
+        '200': {description: Generated ID, content: {application/json: {schema: {type: string}}}}
+  /wiki/exists:
+    get:
+      tags: [Wiki]
+      description: Requires wiki.read permission.
+      parameters:
+        - {in: query, name: id, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Whether the normalized page exists, content: {application/json: {schema: {type: boolean}}}}
+  /wiki/search:
+    get:
+      tags: [Wiki]
+      description: Requires wiki.read permission. Filter supports terms and tag:, permission:, role:, and * selectors.
+      parameters:
+        - {in: query, name: filter, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Matching accessible pages, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/WikiSearchResult'}}}}}
+  /wiki/setup/mine:
+    get:
+      tags: [Wiki]
+      description: Requires wiki.edit permission.
+      responses:
+        '200': {description: Current user's wiki setup, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+    patch:
+      tags: [Wiki]
+      description: Requires a non-guest user and wiki.edit permission. Handler currently returns true without applying request fields.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Boolean success, content: {application/json: {schema: {type: boolean}}}}
+  /wiki/setup:
+    get:
+      tags: [Wiki]
+      description: Requires wiki.setup permission.
+      responses:
+        '200': {description: Wiki setup, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+    patch:
+      tags: [Wiki]
+      description: Requires a non-guest user and wiki.setup permission. Handler currently returns true without applying request fields.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Boolean success, content: {application/json: {schema: {type: boolean}}}}
+  /wiki/{id}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      tags: [Wiki]
+      description: Requires wiki.read permission; page-level read access is also enforced. Optional revision selects a revision.
+      parameters:
+        - {in: query, name: revision, required: false, schema: {type: string}}
+      responses:
+        '200': {description: Page object or a non-existing page placeholder, content: {application/json: {schema: {$ref: '#/components/schemas/WikiPage'}}}}
+    patch:
+      tags: [Wiki]
+      description: Requires wiki.edit permission and page write access; creating a missing page also requires wiki.create. Body, title, tags, access, and ACL fields are selectively applied.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body: {type: string}
+                title: {type: string}
+                tags: {oneOf: [{type: string, description: Comma-separated tags}, {type: array, items: {type: string}}]}
+                access: {type: string, enum: [public, shared, private]}
+                acl: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Updated page content, content: {application/json: {schema: {$ref: '#/components/schemas/WikiPageContent'}}}}
+        '403': {description: Guest cannot create a page}
+    delete:
+      tags: [Wiki]
+      description: Requires non-guest user, wiki.edit permission, and page write access. Missing page returns true.
+      responses:
+        '200': {description: Boolean success, content: {application/json: {schema: {type: boolean}}}}
+  /wiki/{id}/tags/{tag}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: tag, required: true, schema: {type: string}}
+    post:
+      tags: [Wiki]
+      description: Requires non-guest user, wiki.edit permission, and page write access.
+      responses:
+        '200': {description: Tag added, content: {application/json: {schema: {$ref: '#/components/schemas/WikiSuccess'}}}}
+    delete:
+      tags: [Wiki]
+      description: Requires non-guest user, wiki.edit permission, and page write access.
+      responses:
+        '200': {description: Tag removed, content: {application/json: {schema: {$ref: '#/components/schemas/WikiSuccess'}}}}
+  /wiki/{id}/attach-image:
+    post:
+      tags: [Wiki]
+      description: Requires wiki.edit permission and page write access. Accepts an uploaded file or a streamed body identified by hash query parameter.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {in: query, name: hash, required: false, schema: {type: string}}
+        - {in: query, name: name, required: false, schema: {type: string}}
+        - {in: query, name: mime, required: false, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema: {type: object, additionalProperties: {type: string, format: binary}}
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '200': {description: Attached image hash, content: {application/json: {schema: {type: object, properties: {hash: {type: string}}}}}}
+        '403': {description: Guest cannot create a page}
+  /wiki/{id}/revisions:
+    delete:
+      tags: [Wiki]
+      description: Requires wiki.edit permission and page write access; only page owner or admin can clear revisions.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Revisions cleared, content: {application/json: {schema: {$ref: '#/components/schemas/WikiSuccess'}}}}
+        '403': {description: Caller is not owner or admin}
+        '404': {description: Page does not exist}
+  /wiki/image/{id}:
+    get:
+      tags: [Wiki]
+      description: Returns an image attachment; a share key may be required by the underlying page access rules.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Image bytes, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        '403': {description: Image access denied}
+components:
+  schemas:
+    WikiPageSummary:
+      type: object
+      properties:
+        id: {type: string}
+        title: {type: string}
+        private: {type: boolean}
+        mine: {type: boolean}
+    WikiSearchResult:
+      allOf:
+        - {$ref: '#/components/schemas/WikiPageSummary'}
+        - type: object
+          properties:
+            tags: {type: array, items: {type: string}}
+            modified: {type: string, nullable: true}
+            owner: {type: object, nullable: true, additionalProperties: true}
+            author: {type: object, nullable: true, additionalProperties: true}
+    WikiPage:
+      type: object
+      properties:
+        id: {type: string}
+        revisionId: {type: string, nullable: true}
+        title: {type: string}
+        body: {type: string}
+        html: {type: string}
+        exists: {type: boolean}
+        tags: {type: array, items: {type: string}}
+        rights: {type: string}
+        modified: {type: string, nullable: true}
+        revisions: {type: array, items: {type: object, additionalProperties: true}}
+        author: {type: object, nullable: true, additionalProperties: true}
+    WikiPageContent:
+      type: object
+      properties:
+        id: {type: string}
+        title: {type: string}
+        body: {type: string}
+        html: {type: string}
+    WikiSuccess:
+      type: object
+      properties:
+        success: {type: boolean}
