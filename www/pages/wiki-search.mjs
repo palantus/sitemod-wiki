@@ -4,6 +4,7 @@ import {state, pushStateQuery, stylesheets} from "../system/core.mjs"
 import api from "../system/api.mjs"
 import "../components/field-ref.mjs"
 import {on, off} from "../system/events.mjs"
+import "../components/data-table.mjs"
 
 export let stateColors = {error: "red", timeout: "red", done: "green", ready: "blue", hold: "blue", running: "green"}
 
@@ -17,9 +18,7 @@ template.innerHTML = `
     table{
       width: 100%;
     }
-    table thead tr{
-      border-bottom: 1px solid gray;
-    }
+
 
     table thead th:nth-child(1){width: 250px}
     table thead th:nth-child(2){width: 120px}
@@ -28,7 +27,7 @@ template.innerHTML = `
   <div id="container">
     <input id="search" type="text" placeholder="Enter query" value=""></input>
     <span id="resultinfo"></span>
-    <table>
+    <data-table><table>
         <thead>
             <tr>
               <th>Title</th>
@@ -38,7 +37,7 @@ template.innerHTML = `
         </thead>
         <tbody id="results">
         </tbody>
-    </table>
+    </table></data-table>
   </div>
 `;
 
