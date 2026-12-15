@@ -84,7 +84,7 @@ template.innerHTML = `
   </action-bar>
     
   <div id="container">
-    <h1 id="title-container"><span id="title"></span><span id="revision-info"></span></h1>
+    <h2 id="title-container" class="hidden"><span id="title"></span><span id="revision-info"></span></h2>
 
     <div id="editor-container" class="hidden">
       <textarea id="editor"></textarea>
@@ -141,6 +141,7 @@ class Element extends HTMLElement {
 
   async refreshData(){
     this.pageId = this.hasAttribute("page-id") ? this.getAttribute("page-id") : getPageIdFromPath()
+    this.shadowRoot.getElementById("title-container").classList.toggle("hidden", !this.hasAttribute("page-id"))
 
     if(!this.hasAttribute("page-id")) setPageTitle('')
     try{
@@ -154,14 +155,14 @@ class Element extends HTMLElement {
       return;
     }
 
-    if(!this.hasAttribute("page-id")) setPageTitle(this.page.title)
-
     this.shadowRoot.getElementById("title").innerText = this.page.title
     this.shadowRoot.getElementById("title").setAttribute("title", `Last edit by ${this.page.author?.name||"N/A"} at ${this.page.modified?.replace("T", " ").substring(0, 19)}`)
     this.shadowRoot.getElementById("rendered").innerHTML = this.page.html||""
     this.shadowRoot.getElementById("title-edit").setAttribute("value", this.page.title)
     this.shadowRoot.getElementById("tags").setAttribute("value", this.page.tags.join(", "))
-    this.shadowRoot.getElementById("revision-info").innerText = this.page.revisionId ? ` (revision ${this.page.modified?.replace("T", " ").substring(0, 19)||"N/A"})` : ''
+    let revisionInfo = this.page.revisionId ? ` (revision ${this.page.modified?.replace("T", " ").substring(0, 19)||"N/A"})` : ''
+    this.shadowRoot.getElementById("revision-info").innerText = revisionInfo
+    if(!this.hasAttribute("page-id")) setPageTitle(`${this.page.title}${revisionInfo}`)
     this.shadowRoot.getElementById("back-to-active-btn").classList.toggle("hidden", !this.page.revisionId)
     
     let permissions = await userPermissions()
