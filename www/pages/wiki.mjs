@@ -11,6 +11,7 @@ import "../components/field-edit.mjs"
 import "../components/field-list.mjs"
 import "../components/action-bar-menu.mjs"
 import "../components/acl.mjs"
+import "../components/data-table.mjs"
 
 import "../libs/inline-attachment.js"
 import "../libs/codemirror-4.inline-attachment.js"
@@ -37,11 +38,9 @@ template.innerHTML = `
       opacity: 1;
     }
     
-    #rendered table{border-collapse: collapse;}
-    #rendered table th{text-align: left; border: 1px solid var(--contrast-color-muted); padding: 5px;}
-    #rendered table th, #rendered table td{padding-right: 5px;}
-    #rendered table td{border-left: 1px solid gray; padding: 5px;}
-    #rendered table tbody tr{vertical-align: top; border-bottom: 1px solid gray; border-right: 1px solid gray;}
+    #rendered data-table > table{border-collapse: collapse;}
+    #rendered data-table > table tbody td{padding: 8px; vertical-align: top;}
+    #rendered data-table > table tbody tr{border-bottom: 1px solid var(--border-subtle);}
     #rendered a{color: var(--link) !important; text-decoration: none;}
     #rendered a:hover{color: var(--link-hover) !important;}
     #rendered pre {border-left: 4px solid var(--accent-back); padding-left: 10px;}
@@ -157,7 +156,14 @@ class Element extends HTMLElement {
 
     this.shadowRoot.getElementById("title").innerText = this.page.title
     this.shadowRoot.getElementById("title").setAttribute("title", `Last edit by ${this.page.author?.name||"N/A"} at ${this.page.modified?.replace("T", " ").substring(0, 19)}`)
-    this.shadowRoot.getElementById("rendered").innerHTML = this.page.html||""
+    const rendered = this.shadowRoot.getElementById("rendered")
+    rendered.innerHTML = this.page.html||""
+    rendered.querySelectorAll("table").forEach(table => {
+      if(table.parentElement?.matches("data-table")) return
+      const wrapper = document.createElement("data-table")
+      table.before(wrapper)
+      wrapper.appendChild(table)
+    })
     this.shadowRoot.getElementById("title-edit").setAttribute("value", this.page.title)
     this.shadowRoot.getElementById("tags").setAttribute("value", this.page.tags.join(", "))
     let revisionInfo = this.page.revisionId ? ` (revision ${this.page.modified?.replace("T", " ").substring(0, 19)||"N/A"})` : ''
